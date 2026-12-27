@@ -6,16 +6,18 @@ let width = 0;
 let height = 0;
 let dpr = 1;
 let gravity = 9.8 * 42;
+let attractionStrength = 0;
 let paused = false;
 let showGrid = true;
 let showBounds = true;
 let tool = "circle";
 let particles = [];
 let solids = [];
-let particlesEnabled = true;
+let particleMass = 1;
+let particleRadius = 3;
+let brushSize = 48;
 
 const palette = ["#6fa6f4", "#5797ed", "#82b8f8", "#4b8be4"];
-const particleRadius = 5;
 const spacing = 10.5;
 
 function resize() {
@@ -47,11 +49,12 @@ function makePool() {
         vy: 0,
         px: startX + x * spacing,
         py: startY + y * spacing,
+        mass: 1,
+        r: 5,
         color: palette[(x + y) % palette.length]
       });
     }
   }
-  particlesEnabled = true;
 }
 
 function makeWave() {
@@ -64,7 +67,6 @@ function makeWave() {
 function makeFountain() {
   particles = [];
   solids = [];
-  particlesEnabled = true;
 }
 
 function resetScenario(name = document.querySelector(".scenario-card.active")?.dataset.scenario || "pool") {
@@ -89,8 +91,11 @@ function setTool(nextTool) {
   tool = nextTool;
   document.querySelectorAll(".object-button").forEach(b => b.classList.toggle("active", b.dataset.tool === tool));
   hint.style.opacity = "1";
-  const text = tool === "water" ? "Кликните и перетащите, чтобы добавить воду" : "Кликните по сцене, чтобы добавить объект";
+  const text = tool === "water" ? "Нажмите или ведите пальцем, чтобы добавить воду" : "Нажмите на сцену, чтобы создать объект";
   hint.lastChild.textContent = " " + text;
+  document.getElementById("sizeNote").textContent = tool === "water"
+    ? "Радиус потока воды"
+    : "Размер круга или стороны квадрата";
 }
 
 window.addEventListener("keydown", event => {
@@ -105,7 +110,31 @@ const gravityValue = document.getElementById("gravityValue");
 gravityInput.addEventListener("input", () => {
   const value = Number(gravityInput.value);
   gravity = value * 42;
-  gravityValue.textContent = `${value > 0 ? "" : ""}${value.toFixed(1)} m/s²`;
+  gravityValue.textContent = `${value.toFixed(1)} м/с²`;
+});
+
+const massInput = document.getElementById("mass");
+const massValue = document.getElementById("massValue");
+massInput.addEventListener("input", () => {
+  massValue.textContent = `${Number(massInput.value).toFixed(1)} кг`;
+});
+
+const sizeInput = document.getElementById("size");
+const sizeValue = document.getElementById("sizeValue");
+sizeInput.addEventListener("input", () => {
+  sizeValue.textContent = `${sizeInput.value} px`;
+});
+
+const attractionToggle = document.getElementById("attractionToggle");
+const attractionInput = document.getElementById("attraction");
+const attractionValue = document.getElementById("attractionValue");
+attractionToggle.addEventListener("change", () => {
+  attractionInput.disabled = !attractionToggle.checked;
+  attractionStrength = attractionToggle.checked ? Number(attractionInput.value) : 0;
+});
+attractionInput.addEventListener("input", () => {
+  attractionStrength = attractionToggle.checked ? Number(attractionInput.value) : 0;
+  attractionValue.textContent = `${attractionInput.value}%`;
 });
 
 document.getElementById("gridToggle").addEventListener("change", event => showGrid = event.target.checked);
@@ -127,9 +156,11 @@ canvas.addEventListener("pointerdown", event => {
   hint.style.opacity = "0";
 
   if (tool === "circle") {
-    solids.push({ type: "circle", x, y, vx: 0, vy: 0, r: 24, angle: 0, mass: 1 });
+    const size = Number(sizeInput.value);
+    solids.push({ type: "circle", x, y, vx: 0, vy: 0, r: size / 2, angle: 0, mass: Number(massInput.value) });
   } else if (tool === "box") {
-    solids.push({ type: "box", x, y, vx: 0, vy: 0, w: 44, h: 44, angle: 0, mass: 1.5 });
+    const size = Number(sizeInput.value);
+    solids.push({ type: "box", x, y, vx: 0, vy: 0, w: size, h: size, angle: 0, mass: Number(massInput.value) });
   } else if (tool === "water") {
     draggingWater = true;
     canvas.setPointerCapture(event.pointerId);
@@ -147,20 +178,37 @@ canvas.addEventListener("pointerup", () => draggingWater = false);
 canvas.addEventListener("pointercancel", () => draggingWater = false);
 
 function addWater(x, y) {
-  if (particles.length > 900) return;
-  for (let yy = -1; yy <= 1; yy++) {
-    for (let xx = -1; xx <= 1; xx++) {
+  const radius = Number(sizeInput.value) / 2;
+  const particleStep = Math.max(8, spacing);
+  particleRadius = Math.min(7, Math.max(2, Number(sizeInput.value) / 16));
+  particleMass = Number(massInput.value);
+  for (let yy = -radius; yy <= radius && particles.length < 900; yy += particleStep) {
+    for (let xx = -radius; xx <= radius && particles.length < 900; xx += particleStep) {
+      if (xx * xx + yy * yy > radius * radius) continue;
       particles.push({
-        x: x + xx * spacing * 0.8,
-        y: y + yy * spacing * 0.8,
+        x: x + xx,
+        y: y + yy,
         vx: (Math.random() - 0.5) * 20,
         vy: (Math.random() - 0.5) * 20,
-        px: x + xx * spacing,
-        py: y + yy * spacing,
-        color: palette[(xx + yy + 6) % palette.length]
+        px: x + xx,
+        py: y + yy,
+        mass: particleMass,
+        r: particleRadius,
+        color: palette[Math.floor(Math.random() * palette.length)]
       });
     }
   }
+}
+
+function resolveCollision(p, s, nx, ny) {
+  const relativeSpeed = (p.vx - s.vx) * nx + (p.vy - s.vy) * ny;
+  if (relativeSpeed >= 0) return;
+
+  const impulse = -(1.35 * relativeSpeed) / (1 / p.mass + 1 / s.mass);
+  p.vx += impulse * nx / p.mass;
+  p.vy += impulse * ny / p.mass;
+  s.vx -= impulse * nx / s.mass;
+  s.vy -= impulse * ny / s.mass;
 }
 
 function update(dt) {
@@ -179,6 +227,8 @@ function update(dt) {
           vy: -520 - Math.random() * 110,
           px: cx,
           py: cy,
+          mass: 0.2,
+          r: 4,
           color: palette[Math.floor(Math.random() * palette.length)]
         });
       }
@@ -251,10 +301,53 @@ function update(dt) {
     p.vx *= 0.995;
     p.vy *= 0.995;
     if (showBounds) {
-      if (p.x < particleRadius) { p.x = particleRadius; p.vx *= -0.25; }
-      if (p.x > width - particleRadius) { p.x = width - particleRadius; p.vx *= -0.25; }
-      if (p.y < particleRadius) { p.y = particleRadius; p.vy *= -0.25; }
-      if (p.y > height - particleRadius) { p.y = height - particleRadius; p.vy *= -0.18; p.vx *= 0.96; }
+      if (p.x < p.r) { p.x = p.r; p.vx *= -0.25; }
+      if (p.x > width - p.r) { p.x = width - p.r; p.vx *= -0.25; }
+      if (p.y < p.r) { p.y = p.r; p.vy *= -0.25; }
+      if (p.y > height - p.r) { p.y = height - p.r; p.vy *= -0.18; p.vx *= 0.96; }
+    }
+  }
+
+  for (let i = 0; i < solids.length; i++) {
+    const first = solids[i];
+    for (let j = i + 1; j < solids.length; j++) {
+      const second = solids[j];
+      const dx = second.x - first.x;
+      const dy = second.y - first.y;
+      const distanceSquared = dx * dx + dy * dy;
+      if (distanceSquared < 1) continue;
+
+      const distance = Math.sqrt(distanceSquared);
+      if (attractionStrength > 0) {
+        const acceleration = Math.min(600, attractionStrength * 15000 / (distanceSquared + 900));
+        first.vx += dx / distance * acceleration * second.mass * dt;
+        first.vy += dy / distance * acceleration * second.mass * dt;
+        second.vx -= dx / distance * acceleration * first.mass * dt;
+        second.vy -= dy / distance * acceleration * first.mass * dt;
+      }
+
+      const firstRadius = first.type === "circle" ? first.r : Math.hypot(first.w, first.h) / 2;
+      const secondRadius = second.type === "circle" ? second.r : Math.hypot(second.w, second.h) / 2;
+      const minimumDistance = firstRadius + secondRadius;
+      if (distance < minimumDistance) {
+        const nx = dx / distance;
+        const ny = dy / distance;
+        const overlap = minimumDistance - distance;
+        const totalMass = first.mass + second.mass;
+        first.x -= nx * overlap * (second.mass / totalMass);
+        first.y -= ny * overlap * (second.mass / totalMass);
+        second.x += nx * overlap * (first.mass / totalMass);
+        second.y += ny * overlap * (first.mass / totalMass);
+
+        const relativeVelocity = (second.vx - first.vx) * nx + (second.vy - first.vy) * ny;
+        if (relativeVelocity < 0) {
+          const impulse = -(1.25 * relativeVelocity) / (1 / first.mass + 1 / second.mass);
+          first.vx -= impulse * nx / first.mass;
+          first.vy -= impulse * ny / first.mass;
+          second.vx += impulse * nx / second.mass;
+          second.vy += impulse * ny / second.mass;
+        }
+      }
     }
   }
 
@@ -279,29 +372,27 @@ function update(dt) {
       if (s.type === "circle") {
         dx = p.x - s.x; dy = p.y - s.y;
         dist = Math.sqrt(dx * dx + dy * dy) || 0.1;
-        radius = s.r + particleRadius;
+        radius = s.r + p.r;
         if (dist < radius) {
           const nx = dx / dist, ny = dy / dist;
           p.x = s.x + nx * radius;
           p.y = s.y + ny * radius;
-          const dot = p.vx * nx + p.vy * ny;
-          if (dot < 0) {
-            p.vx -= 1.5 * dot * nx;
-            p.vy -= 1.5 * dot * ny;
-          }
+          resolveCollision(p, s, nx, ny);
         }
       } else {
-        const halfW = s.w * 0.5 + particleRadius;
-        const halfH = s.h * 0.5 + particleRadius;
+        const halfW = s.w * 0.5 + p.r;
+        const halfH = s.h * 0.5 + p.r;
         const dx = p.x - s.x;
         const dy = p.y - s.y;
         if (Math.abs(dx) < halfW && Math.abs(dy) < halfH) {
           if (halfW - Math.abs(dx) < halfH - Math.abs(dy)) {
-            p.x = s.x + Math.sign(dx || 1) * halfW;
-            p.vx *= -0.35;
+            const nx = Math.sign(dx || 1);
+            p.x = s.x + nx * halfW;
+            resolveCollision(p, s, nx, 0);
           } else {
-            p.y = s.y + Math.sign(dy || 1) * halfH;
-            p.vy *= -0.35;
+            const ny = Math.sign(dy || 1);
+            p.y = s.y + ny * halfH;
+            resolveCollision(p, s, 0, ny);
           }
         }
       }
@@ -336,7 +427,7 @@ function draw() {
 
   for (const p of particles) {
     ctx.beginPath();
-    ctx.arc(p.x, p.y, particleRadius, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
     ctx.fillStyle = p.color;
     ctx.fill();
   }

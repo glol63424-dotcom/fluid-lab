@@ -26,7 +26,7 @@
         </div>
       </header>
 
-      <aside class="sidebar">
+      <aside class="sidebar" aria-label="Настройки симуляции">
         <section class="panel-section">
           <h2>Сценарий</h2>
           <div class="scenario-grid">
@@ -66,19 +66,44 @@
           </div>
         </section>
 
-        <section class="panel-section gravity-section">
+        <section class="panel-section settings-section">
+          <h2>Новый объект</h2>
           <div class="section-heading">
-            <h2>Гравитация</h2>
-            <span id="gravityValue">9.8 m/s²</span>
+            <label for="mass">Масса</label>
+            <output id="massValue" for="mass">1.0 кг</output>
           </div>
-          <div class="gravity-control">
-            <svg viewBox="0 0 24 24"><path d="M12 4v16M7 15l5 5 5-5"/></svg>
-            <input id="gravity" type="range" min="-20" max="20" value="9.8" step="0.1" />
+          <input id="mass" type="range" min="0.1" max="10" value="1" step="0.1" />
+          <div class="section-heading size-heading">
+            <label for="size">Размер</label>
+            <output id="sizeValue" for="size">48 px</output>
           </div>
+          <input id="size" type="range" min="16" max="96" value="48" step="1" />
+          <p class="control-note" id="sizeNote">Размер круга или стороны квадрата</p>
+        </section>
+
+        <section class="panel-section gravity-section">
+          <h2>Силы</h2>
+          <div class="section-heading">
+            <label for="gravity">Гравитация</label>
+            <output id="gravityValue" for="gravity">9.8 м/с²</output>
+          </div>
+          <input id="gravity" type="range" min="-20" max="20" value="9.8" step="0.1" />
+          <p class="control-note">Отрицательное значение тянет вверх</p>
+          <label class="toggle-row gravity-toggle">
+            <span>Притяжение объектов</span>
+            <input id="attractionToggle" type="checkbox" />
+            <i></i>
+          </label>
+          <div class="section-heading strength-heading">
+            <label for="attraction">Сила притяжения</label>
+            <output id="attractionValue" for="attraction">10%</output>
+          </div>
+          <input id="attraction" type="range" min="0" max="100" value="10" step="1" disabled />
+          <p class="control-note">Массивные объекты притягиваются сильнее</p>
         </section>
 
         <section class="panel-section environment-section">
-          <h2>Среда</h2>
+          <h2>Вид</h2>
           <label class="toggle-row">
             <span>Сетка</span>
             <input id="gridToggle" type="checkbox" checked />
