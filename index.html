@@ -2,128 +2,101 @@
 <html lang="ru">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Fluid Lab</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%233e79ef' d='M12 2.5c-4.6 5-7 8.4-7 12.1a7 7 0 0 0 14 0c0-3.7-2.4-7.1-7-12.1Z'/%3E%3C/svg%3E" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#071311" />
+    <title>Микромир — симулятор микроорганизмов</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='13' fill='%2375e6b2'/%3E%3Ccircle cx='23' cy='17' r='3' fill='%23071311'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
     <main class="app-shell">
       <header class="topbar">
-        <div class="brand">
+        <a class="brand" href="./" aria-label="Микромир — главная">
           <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M12 2.5c-4.6 5-7 8.4-7 12.1a7 7 0 0 0 14 0c0-3.7-2.4-7.1-7-12.1Z"/><path d="M8.8 17.2c.7 1.1 1.8 1.7 3.2 1.7" /></svg>
+            <svg viewBox="0 0 32 32"><path d="M5 17c0-6.2 4.7-11 11-11 6.2 0 11 4.8 11 11s-4.8 10-11 10C9.7 27 5 23.2 5 17Z"/><circle cx="18.5" cy="14" r="2"/><path d="M7.5 10 4 7m5.5 17L6 27m18-15 4-2m-3 13 3 3"/></svg>
           </span>
-          <span>Fluid Lab</span>
-        </div>
+          <span class="brand-copy"><strong>микромир</strong><small>лаборатория жизни</small></span>
+        </a>
         <div class="topbar-actions">
-          <button class="icon-button" id="pauseBtn" title="Пауза" aria-label="Пауза">
+          <span class="live-status"><i></i><span id="statusText">экосистема активна</span></span>
+          <button class="icon-button" id="pauseBtn" title="Пауза" aria-label="Поставить на паузу">
             <svg id="pauseIcon" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>
           </button>
-          <button class="icon-button" id="resetBtn" title="Сбросить" aria-label="Сбросить">
+          <button class="icon-button" id="resetBtn" title="Перезапустить" aria-label="Перезапустить симуляцию">
             <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>
           </button>
         </div>
       </header>
 
-      <aside class="sidebar" aria-label="Настройки симуляции">
-        <section class="panel-section">
-          <h2>Сценарий</h2>
-          <div class="scenario-grid">
-            <button class="scenario-card active" data-scenario="pool">
-              <span class="scenario-icon pool-icon"><i></i></span>
-              <span>Бассейн</span>
-            </button>
-            <button class="scenario-card" data-scenario="wave">
-              <span class="scenario-icon wave-icon"><i></i><i></i></span>
-              <span>Волна</span>
-            </button>
-            <button class="scenario-card" data-scenario="fountain">
-              <span class="scenario-icon fountain-icon"><i></i><i></i></span>
-              <span>Фонтан</span>
-            </button>
-          </div>
-        </section>
-
-        <section class="panel-section">
-          <h2>Объекты</h2>
-          <div class="object-list">
-            <button class="object-button active" data-tool="circle">
-              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg>
-              <span>Круг</span>
-              <kbd>C</kbd>
-            </button>
-            <button class="object-button" data-tool="box">
-              <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
-              <span>Квадрат</span>
-              <kbd>B</kbd>
-            </button>
-            <button class="object-button" data-tool="water">
-              <svg viewBox="0 0 24 24"><path d="M12 3.2c-3.8 4.2-5.8 7-5.8 10.1a5.8 5.8 0 0 0 11.6 0c0-3.1-2-5.9-5.8-10.1Z"/></svg>
-              <span>Вода</span>
-              <kbd>W</kbd>
-            </button>
-          </div>
-        </section>
-
-        <section class="panel-section settings-section">
-          <h2>Новый объект</h2>
-          <div class="section-heading">
-            <label for="mass">Масса</label>
-            <output id="massValue" for="mass">1.0 кг</output>
-          </div>
-          <input id="mass" type="range" min="0.1" max="10" value="1" step="0.1" />
-          <div class="section-heading size-heading">
-            <label for="size">Размер</label>
-            <output id="sizeValue" for="size">48 px</output>
-          </div>
-          <input id="size" type="range" min="16" max="96" value="48" step="1" />
-          <p class="control-note" id="sizeNote">Размер круга или стороны квадрата</p>
-        </section>
-
-        <section class="panel-section gravity-section">
-          <h2>Силы</h2>
-          <div class="section-heading">
-            <label for="gravity">Гравитация</label>
-            <output id="gravityValue" for="gravity">9.8 м/с²</output>
-          </div>
-          <input id="gravity" type="range" min="-20" max="20" value="9.8" step="0.1" />
-          <p class="control-note">Отрицательное значение тянет вверх</p>
-          <label class="toggle-row gravity-toggle">
-            <span>Притяжение объектов</span>
-            <input id="attractionToggle" type="checkbox" />
-            <i></i>
-          </label>
-          <div class="section-heading strength-heading">
-            <label for="attraction">Сила притяжения</label>
-            <output id="attractionValue" for="attraction">10%</output>
-          </div>
-          <input id="attraction" type="range" min="0" max="100" value="10" step="1" disabled />
-          <p class="control-note">Массивные объекты притягиваются сильнее</p>
-        </section>
-
-        <section class="panel-section environment-section">
-          <h2>Вид</h2>
-          <label class="toggle-row">
-            <span>Сетка</span>
-            <input id="gridToggle" type="checkbox" checked />
-            <i></i>
-          </label>
-          <label class="toggle-row">
-            <span>Границы</span>
-            <input id="boundsToggle" type="checkbox" checked />
-            <i></i>
-          </label>
-        </section>
-      </aside>
-
-      <section class="stage-wrap">
-        <canvas id="stage"></canvas>
-        <div class="hint" id="hint">
-          <svg viewBox="0 0 24 24"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 10v6M12 7v.1"/></svg>
-          Выберите инструмент и кликните по сцене
+      <section class="world" aria-label="Симуляция микроорганизмов">
+        <canvas id="worldCanvas" aria-label="Живые микроорганизмы. Нажмите, чтобы добавить питательные вещества."></canvas>
+        <div class="world-heading">
+          <span class="eyebrow"><i></i> КАПЛЯ ВОДЫ · УВЕЛИЧЕНИЕ × 400</span>
+          <h1>Мир в одной капле</h1>
+          <p>Наблюдай, как жизнь находит свой путь</p>
+        </div>
+        <div class="world-hint" id="worldHint">
+          <span class="hint-spark">✳</span>
+          <span>Коснись воды, чтобы добавить питательные вещества</span>
+        </div>
+        <div class="legend">
+          <span><i class="legend-cell"></i> бактерии</span>
+          <span><i class="legend-food"></i> питательные вещества</span>
         </div>
       </section>
+
+      <aside class="control-panel" aria-label="Параметры симуляции">
+        <section class="stats-row" aria-label="Показатели симуляции">
+          <div class="stat-card">
+            <span class="stat-icon cell-icon">◉</span>
+            <span class="stat-text"><small>БАКТЕРИИ</small><strong id="populationValue">0</strong></span>
+            <span class="stat-trend" id="populationTrend">живут</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-icon generation-icon">↗</span>
+            <span class="stat-text"><small>ПОКОЛЕНИЕ</small><strong id="generationValue">1</strong></span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-icon nutrient-icon">✳</span>
+            <span class="stat-text"><small>ПИЩА</small><strong id="foodValue">0</strong></span>
+          </div>
+        </section>
+
+        <section class="control-section">
+          <div class="section-title">
+            <span class="title-icon">⌁</span>
+            <div><h2>Среда обитания</h2><p>Меняй условия жизни</p></div>
+          </div>
+          <label class="range-control" for="foodRate">
+            <span class="range-label"><span>Питательные вещества</span><output id="foodRateValue" for="foodRate">сбалансировано</output></span>
+            <input id="foodRate" type="range" min="0" max="100" value="48" step="1" />
+            <span class="range-ends"><span>мало</span><span>много</span></span>
+          </label>
+          <label class="range-control speed-control" for="simSpeed">
+            <span class="range-label"><span>Скорость времени</span><output id="simSpeedValue" for="simSpeed">1×</output></span>
+            <input id="simSpeed" type="range" min="0.25" max="2.5" value="1" step="0.05" />
+            <span class="range-ends"><span>медленно</span><span>быстро</span></span>
+          </label>
+        </section>
+
+        <section class="control-section population-section">
+          <div class="section-title">
+            <span class="title-icon">✳</span>
+            <div><h2>Колония</h2><p>Добавь новых обитателей</p></div>
+          </div>
+          <button id="addMicrobeBtn" class="add-button">
+            <span class="add-button-icon">+</span>
+            <span>Добавить бактерий</span>
+            <kbd>нажми</kbd>
+          </button>
+          <p class="micro-hint">Или нажми на поле симуляции — бактерии появятся в этой точке.</p>
+        </section>
+
+        <footer class="panel-footer">
+          <span class="footer-dot"></span>
+          Модель упрощённая — настоящая жизнь сложнее
+        </footer>
+      </aside>
     </main>
     <script src="app.js"></script>
   </body>
